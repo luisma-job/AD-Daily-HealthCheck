@@ -43,3 +43,50 @@ else {
     Write-Host ""
     Write-Host "No existen usuarios con la contrasena vencida."
 }
+$Politica = Get-ADDefaultDomainPasswordPolicy
+$MaxPasswordAge = $Politica.MaxPasswordAge
+
+$Usuarios = Get-ADUser `
+    -Filter * `
+    -Properties PasswordLastSet, PasswordNeverExpires, Enabled
+$ProximasAVencer = @()
+foreach ($Usuario in $Usuarios) {
+
+    if (
+        $Usuario.Enabled -eq $true -and
+        $null -ne $Usuario.PasswordLastSet -and
+        $Usuario.PasswordNeverExpires -eq $false
+    ) {
+
+        $FechaVencimiento = $Usuario.PasswordLastSet + $MaxPasswordAge
+        $TiempoRestante   = $FechaVencimiento - (Get-Date)
+
+        if (
+            $TiempoRestante.Days -ge 0 -and
+            $TiempoRestante.Days -le 7
+        ) {
+
+            $ProximasAVencer += [PSCustomObject]@{
+                Name             = $Usuario.Name
+                SamAccountName   = $Usuario.SamAccountName
+                FechaVencimiento = $FechaVencimiento
+                DiasRestantes    = $TiempoRestante.Days
+            }
+        }
+    }
+}
+if ($ProximasAVencer) {
+
+    Write-Host ""
+    Write-Host "CONTRASENAS PROXIMAS A VENCER"
+
+    $ProximasAVencer |
+        Format-Table Name, SamAccountName, FechaVencimiento, DiasRestantes -AutoSize
+
+    Write-Host "Total proximas a vencer: $($ProximasAVencer.Count)"
+}
+else {
+
+    Write-Host ""
+    Write-Host "No existen usuarios con contrasenas proximas a vencer."
+}
