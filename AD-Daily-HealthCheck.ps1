@@ -1,3 +1,16 @@
+# ============================================================
+# AD DAILY HEALTH CHECK
+# Revision preventiva de cuentas de Active Directory
+# ============================================================
+
+# Numero de dias de anticipacion para avisar del vencimiento
+$DiasAviso = 7
+
+
+# ============================================================
+# 1. VALIDACION DEL MODULO ACTIVE DIRECTORY
+# ============================================================
+
 try {
     Import-Module ActiveDirectory -ErrorAction Stop
 
@@ -7,8 +20,53 @@ catch {
     Write-Host "ERROR: No se pudo cargar el modulo ActiveDirectory."
     exit
 }
-$UsuariosBloqueados = @(Search-ADAccount -LockedOut -UsersOnly |
-    Select-Object Name, SamAccountName)
+
+# ============================================================
+# 2. RECOPILACION DE DATOS DE ACTIVE DIRECTORY
+# ============================================================
+# @() mantiene el resultado como coleccion para poder usar .Count
+# tanto con 0, 1 como con varios usuarios.
+
+try {
+
+    $UsuariosBloqueados = @(
+        Search-ADAccount `
+            -LockedOut `
+            -UsersOnly `
+            -ErrorAction Stop |
+        Select-Object Name, SamAccountName
+    )
+
+    $ContrasenasVencidas = @(
+        Search-ADAccount `
+            -PasswordExpired `
+            -UsersOnly `
+            -ErrorAction Stop |
+        Select-Object Name, SamAccountName
+    )
+
+    $Politica = Get-ADDefaultDomainPasswordPolicy `
+        -ErrorAction Stop
+
+    $MaxPasswordAge = $Politica.MaxPasswordAge
+
+    $Usuarios = Get-ADUser `
+        -Filter * `
+        -Properties PasswordLastSet, PasswordNeverExpires, Enabled `
+        -ErrorAction Stop
+}
+catch {
+
+    Write-Host ""
+    Write-Host "ERROR: No se pudo consultar Active Directory."
+    Write-Host "Detalle: $($_.Exception.Message)"
+    exit
+}
+
+
+# ============================================================
+# 3. USUARIOS BLOQUEADOS
+# ============================================================
 
 if ($UsuariosBloqueados) {
 
@@ -24,10 +82,10 @@ else {
     Write-Host ""
     Write-Host "No existen usuarios bloqueados en este momento."
 }
-$ContrasenasVencidas = @(
-    Search-ADAccount -PasswordExpired -UsersOnly |
-        Select-Object Name, SamAccountName
-)
+
+# ============================================================
+# 4. CONTRASENAS VENCIDAS
+# ============================================================
 
 if ($ContrasenasVencidas) {
 
@@ -43,15 +101,16 @@ else {
     Write-Host ""
     Write-Host "No existen usuarios con la contrasena vencida."
 }
-$Politica = Get-ADDefaultDomainPasswordPolicy
-$MaxPasswordAge = $Politica.MaxPasswordAge
 
-$Usuarios = Get-ADUser `
-    -Filter * `
-    -Properties PasswordLastSet, PasswordNeverExpires, Enabled
+# ============================================================
+# 5. CONTRASENAS PROXIMAS A VENCER
+# ============================================================
+
 $ProximasAVencer = @()
 foreach ($Usuario in $Usuarios) {
 
+    # Solo se evaluan cuentas activas, con PasswordLastSet
+    # y cuya contrasena este configurada para expirar.
     if (
         $Usuario.Enabled -eq $true -and
         $null -ne $Usuario.PasswordLastSet -and
@@ -63,7 +122,7 @@ foreach ($Usuario in $Usuarios) {
 
         if (
             $TiempoRestante.Days -ge 0 -and
-            $TiempoRestante.Days -le 7
+            $TiempoRestante.Days -le $DiasAviso
         ) {
 
             $ProximasAVencer += [PSCustomObject]@{
@@ -90,14 +149,24 @@ else {
     Write-Host ""
     Write-Host "No existen usuarios con contrasenas proximas a vencer."
 }
+
+# ============================================================
+# 6. RESUMEN DEL HEALTH CHECK
+# ============================================================
+
 Write-Host ""
 Write-Host "========================================"
 Write-Host "      HEALTH CHECK ACTIVE DIRECTORY"
 Write-Host "========================================"
 Write-Host "Cuentas bloqueadas            : $($UsuariosBloqueados.Count)"
 Write-Host "Contrasenas vencidas          : $($ContrasenasVencidas.Count)"
-Write-Host "Proximas a vencer (0-7 dias)  : $($ProximasAVencer.Count)"
+Write-Host "Proximas a vencer (0-$DiasAviso dias) : $($ProximasAVencer.Count)"
 Write-Host "========================================"
+
+# ============================================================
+# 7. GENERACION DEL REPORTE CSV
+# ============================================================
+
 $Reporte = @()
 
 foreach ($Usuario in $UsuariosBloqueados) {
@@ -132,7 +201,7 @@ foreach ($Usuario in $ProximasAVencer) {
         DiasRestantes    = $Usuario.DiasRestantes
     }
 }
-$RutaReportes = "C:\Scripts\Reportes"
+$RutaReportes = Join-Path $PSScriptRoot "Reportes"
 
 if (-not (Test-Path $RutaReportes)) {
     New-Item -ItemType Directory -Path $RutaReportes | Out-Null
