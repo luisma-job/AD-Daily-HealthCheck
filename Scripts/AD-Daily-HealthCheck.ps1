@@ -90,3 +90,71 @@ else {
     Write-Host ""
     Write-Host "No existen usuarios con contrasenas proximas a vencer."
 }
+Write-Host ""
+Write-Host "========================================"
+Write-Host "      HEALTH CHECK ACTIVE DIRECTORY"
+Write-Host "========================================"
+Write-Host "Cuentas bloqueadas            : $($UsuariosBloqueados.Count)"
+Write-Host "Contrasenas vencidas          : $($ContrasenasVencidas.Count)"
+Write-Host "Proximas a vencer (0-7 dias)  : $($ProximasAVencer.Count)"
+Write-Host "========================================"
+$Reporte = @()
+
+foreach ($Usuario in $UsuariosBloqueados) {
+
+    $Reporte += [PSCustomObject]@{
+        Tipo             = "Bloqueado"
+        Name             = $Usuario.Name
+        SamAccountName   = $Usuario.SamAccountName
+        FechaVencimiento = ""
+        DiasRestantes    = ""
+    }
+}
+
+foreach ($Usuario in $ContrasenasVencidas) {
+
+    $Reporte += [PSCustomObject]@{
+        Tipo             = "PasswordExpired"
+        Name             = $Usuario.Name
+        SamAccountName   = $Usuario.SamAccountName
+        FechaVencimiento = ""
+        DiasRestantes    = ""
+    }
+}
+
+foreach ($Usuario in $ProximasAVencer) {
+
+    $Reporte += [PSCustomObject]@{
+        Tipo             = "ProximaAVencer"
+        Name             = $Usuario.Name
+        SamAccountName   = $Usuario.SamAccountName
+        FechaVencimiento = $Usuario.FechaVencimiento
+        DiasRestantes    = $Usuario.DiasRestantes
+    }
+}
+$RutaReportes = "C:\Scripts\Reportes"
+
+if (-not (Test-Path $RutaReportes)) {
+    New-Item -ItemType Directory -Path $RutaReportes | Out-Null
+}
+
+$ArchivoReporte = Join-Path `
+    $RutaReportes `
+    "AD-HealthCheck-$(Get-Date -Format 'yyyyMMdd-HHmmss').csv"
+if ($Reporte.Count -gt 0) {
+
+    $Reporte |
+        Export-Csv `
+            -Path $ArchivoReporte `
+            -NoTypeInformation `
+            -Encoding UTF8
+
+    Write-Host ""
+    Write-Host "Reporte generado en:"
+    Write-Host $ArchivoReporte
+}
+else {
+
+    Write-Host ""
+    Write-Host "No se genero reporte CSV porque no existen incidencias."
+}
