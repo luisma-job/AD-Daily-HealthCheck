@@ -158,9 +158,10 @@ Write-Host ""
 Write-Host "========================================"
 Write-Host "      HEALTH CHECK ACTIVE DIRECTORY"
 Write-Host "========================================"
+Write-Host "Fecha de ejecucion            : $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"
 Write-Host "Cuentas bloqueadas            : $($UsuariosBloqueados.Count)"
 Write-Host "Contrasenas vencidas          : $($ContrasenasVencidas.Count)"
-Write-Host "Proximas a vencer (0-$DiasAviso dias) : $($ProximasAVencer.Count)"
+Write-Host "Proximas a vencer (0-$DiasAviso dias)  : $($ProximasAVencer.Count)"
 Write-Host "========================================"
 
 # ============================================================
