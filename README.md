@@ -197,4 +197,4 @@ Los reportes generados pueden contener información sobre cuentas de Active Dire
 No se deben almacenar credenciales, contraseñas ni información sensible directamente en el script o en el repositorio.
 ## Mantenimiento del proyecto
 
-Este proyecto se mantiene utilizando Git y GitHub. Las mejoras se desarrollan y validan antes de incorporarse a la rama principal.
+Las mejoras del proyecto se validan antes de publicarse.
