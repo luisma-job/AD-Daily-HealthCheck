@@ -195,3 +195,6 @@ La carpeta `Reportes` se crea automáticamente cuando se ejecuta el script y no 
 Los reportes generados pueden contener información sobre cuentas de Active Directory, por lo que la carpeta `Reportes` está excluida del control de versiones mediante `.gitignore`.
 
 No se deben almacenar credenciales, contraseñas ni información sensible directamente en el script o en el repositorio.
+## Mantenimiento del proyecto
+
+Este proyecto se mantiene utilizando Git y GitHub. Las mejoras se desarrollan y validan antes de incorporarse a la rama principal.
