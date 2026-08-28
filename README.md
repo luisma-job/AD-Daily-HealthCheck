@@ -197,4 +197,4 @@ Los reportes generados pueden contener información sobre cuentas de Active Dire
 No se deben almacenar credenciales, contraseñas ni información sensible directamente en el script o en el repositorio.
 ## Mantenimiento del proyecto
 
-Las mejoras del proyecto se validan antes de publicarse.
+Todo cambio del proyecto debe probarse y validarse antes de publicarse.
